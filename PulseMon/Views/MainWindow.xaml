@@ -62,10 +62,17 @@
                                   ToolTip="Auto-skala: tilpas Y-akse til faktisk dataniveau">
                         <TextBlock Text="⇅" FontSize="12"/>
                     </ToggleButton>
+                    <!-- Pin ALWAYS: altid øverst -->
                     <ToggleButton Style="{StaticResource PinButtonStyle}"
                                   IsChecked="{Binding IsAlwaysOnTop}"
-                                  ToolTip="Hold øverst">
+                                  ToolTip="Pin altid øverst (manual)">
                         <TextBlock Text="📌" FontSize="11"/>
+                    </ToggleButton>
+                    <!-- Pin >80%: øverst når GPU'en har over 80% load -->
+                    <ToggleButton Style="{StaticResource PinButtonStyle}"
+                                  IsChecked="{Binding AutoTopMost}"
+                                  ToolTip="Pin når GPU'en har over 80% load">
+                        <TextBlock Text="🔝" FontSize="11"/>
                     </ToggleButton>
                     <Button Style="{StaticResource CloseButtonStyle}"
                             Click="CloseButton_Click"
