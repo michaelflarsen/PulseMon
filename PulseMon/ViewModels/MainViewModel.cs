@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PulseMon.Models;
@@ -20,6 +21,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _statusText = "Starter ...";
     [ObservableProperty] private string _gpuDetail = "--";
 
+    // Farver skifter efter niveau — blå (kold), grøn (normal), orange (heftig), rød (ild)
+    [ObservableProperty]
+    private Brush _gpuLabelBrush = (Brush)new BrushConverter().ConvertFromString("#81C784")!;
+
+    [ObservableProperty]
+    private Brush _gpuBorderBrush = (Brush)new BrushConverter().ConvertFromString("#333333")!;
+
+    [ObservableProperty]
+    private Brush _cpuBorderBrush = (Brush)new BrushConverter().ConvertFromString("#333333")!;
+
+    private static readonly Brush Cold = new SolidColorBrush(Color.FromRgb(0x4F, 0xC3, 0xF7));   // blå
+    private static readonly Brush Normal = new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84)); // grøn
+    private static readonly Brush Hot = new SolidColorBrush(Color.FromRgb(0xFF, 0xA7, 0x26));    // orange
+    private static readonly Brush Fire = new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50));   // rød
+    private static readonly Brush Idle = (Brush)new BrushConverter().ConvertFromString("#333333")!;
+
     // Sættes fra MainWindow.xaml.cs efter ScottPlot-kontrollerne er konfigurerede
     public DataStreamer? CpuStreamer { get; set; }
     public DataStreamer? GpuStreamer { get; set; }
@@ -40,6 +57,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             CpuLabel = $"CPU: {reading.CpuPercent:F0}%";
             GpuLabel = $"GPU: {reading.GpuPercent:F0}%";
             GpuDetail = BuildGpuDetail(reading);
+            GpuLabelBrush = GpuColor(reading.GpuPercent);
+            GpuBorderBrush = GpuBorder(reading.GpuTempC);
+            CpuBorderBrush = CpuBorder(reading.CpuPercent);
             StatusText = BuildStatus(reading.CpuPercent, reading.GpuPercent);
 
             CpuStreamer?.Add(reading.CpuPercent);
@@ -89,6 +109,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         return parts.Count == 0 ? "Ingen GPU-data" : string.Join("   ", parts);
     }
+
+    // GPU-label farve efter load-niveau
+    private static Brush GpuColor(float load)
+        => load < 5 ? Cold : load < 40 ? Normal : load < 80 ? Hot : Fire;
+
+    // Graf-ramme farve efter GPU-temp: blå < 70, orange 70-85, rød > 85
+    private static Brush GpuBorder(float? temp)
+    {
+        if (temp is null) return Idle;
+        return temp.Value < 70 ? Cold : temp.Value < 85 ? Hot : Fire;
+    }
+
+    // CPU-graf-ramme farve efter load: blå < 60, orange 60-90, rød > 90
+    private static Brush CpuBorder(float load)
+        => load < 60 ? Cold : load < 90 ? Hot : Fire;
 
     [RelayCommand]
     private void ToggleAlwaysOnTop() => IsAlwaysOnTop = !IsAlwaysOnTop;

@@ -113,7 +113,7 @@
                         Background="{StaticResource SurfaceBrush}"
                         CornerRadius="6"
                         Margin="0,4,0,0"
-                        BorderBrush="{StaticResource SurfaceBorderBrush}"
+                        BorderBrush="{Binding CpuBorderBrush}"
                         BorderThickness="1">
                     <ScottPlot:WpfPlot x:Name="CpuPlot" Margin="0"/>
                 </Border>
@@ -136,7 +136,7 @@
                                VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="1"
                                Text="{Binding GpuLabel}"
-                               Foreground="{StaticResource AccentGpuBrush}"
+                               Foreground="{Binding GpuLabelBrush}"
                                FontFamily="Segoe UI Variable, Segoe UI"
                                FontSize="18"
                                FontWeight="Bold"
@@ -157,7 +157,7 @@
                         Background="{StaticResource SurfaceBrush}"
                         CornerRadius="6"
                         Margin="0,4,0,0"
-                        BorderBrush="{StaticResource SurfaceBorderBrush}"
+                        BorderBrush="{Binding GpuBorderBrush}"
                         BorderThickness="1">
                     <ScottPlot:WpfPlot x:Name="GpuPlot" Margin="0"/>
                 </Border>
