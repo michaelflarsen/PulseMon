@@ -9,7 +9,8 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
 {
     private PerformanceCounter? _cpuCounter;
     private Computer? _computer;
-    private ISensor? _gpuLoadSensor;
+    private readonly List<(string GpuName, ISensor Sensor)> _gpuLoadSensors = [];
+    private readonly List<(string Name, ISensor Sensor)> _otherSensors = [];
     private System.Timers.Timer? _timer;
     private bool _disposed;
 
@@ -48,10 +49,22 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                                       or HardwareType.GpuIntel)
             {
                 hardware.Update();
-                _gpuLoadSensor = hardware.Sensors
-                    .FirstOrDefault(s => s.SensorType == SensorType.Load && s.Name == "GPU Core");
-                if (_gpuLoadSensor is not null)
-                    break;
+                // "GPU Core" er den samlede GPU-load. AMD driveren kan også
+                // raporte 0 her mens f.eks. LLM-inferens kører på Compute 0,
+                // så saml alle relevante load-sensorer op og brug max.
+                foreach (var sensor in hardware.Sensors)
+                {
+                    if (sensor.SensorType == SensorType.Load &&
+                        sensor.Name is "GPU Core" or "D3D 3D" or "D3D Compute 0")
+                    {
+                        _gpuLoadSensors.Add(($"{hardware.Name}:{sensor.Name}", sensor));
+                    }
+                    else if (sensor.Value is > 0)
+                    {
+                        // Temps, clocks, memory mm. — bruges af "status-tænkeren"
+                        _otherSensors.Add(($"{hardware.Name}|{sensor.SensorType}|{sensor.Name}", sensor));
+                    }
+                }
             }
         }
     }
@@ -63,11 +76,14 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         float cpu = Math.Clamp(_cpuCounter.NextValue(), 0f, 100f);
 
         float gpu = 0f;
-        if (_gpuLoadSensor is not null)
+        foreach (var hardware in _computer.Hardware)
+            hardware.Update();
+        foreach (var (_, sensor) in _gpuLoadSensors)
         {
-            _gpuLoadSensor.Hardware.Update();
-            gpu = Math.Clamp(_gpuLoadSensor.Value ?? 0f, 0f, 100f);
+            var value = sensor.Value ?? 0f;
+            if (value > gpu) gpu = value;
         }
+        gpu = Math.Clamp(gpu, 0f, 100f);
 
         ReadingAvailable?.Invoke(this, new HardwareReading(cpu, gpu, DateTime.Now));
     }

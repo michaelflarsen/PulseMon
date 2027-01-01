@@ -83,6 +83,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <!-- CPU header -->
@@ -150,6 +151,26 @@
                         BorderBrush="{StaticResource SurfaceBorderBrush}"
                         BorderThickness="1">
                     <ScottPlot:WpfPlot x:Name="GpuPlot" Margin="0"/>
+                </Border>
+
+                <!-- Status-tænker: appen fortæller hvad den ser -->
+                <Border Grid.Row="5"
+                        Background="{StaticResource SurfaceBrush}"
+                        CornerRadius="6"
+                        Margin="0,8,0,0"
+                        BorderBrush="{StaticResource SurfaceBorderBrush}"
+                        BorderThickness="1"
+                        Padding="10,6">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="●" Foreground="{StaticResource AccentGpuBrush}"
+                                   FontSize="8" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding StatusText}"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   FontFamily="Segoe UI Variable, Segoe UI"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
                 </Border>
             </Grid>
 
