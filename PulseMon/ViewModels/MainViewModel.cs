@@ -23,8 +23,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isAlwaysOnTop;
     [ObservableProperty] private bool _isAutoScale;
     /// <summary>Til/fra for auto-topmost: når den er tændt, ligger vinduet
-    /// forrest når GPU'en har over 80% load.</summary>
-    [ObservableProperty] private bool _autoTopMost = true;
+    /// forrest når GPU'en har over 80% load. Standard: slukket — brugeren sætter den selv.</summary>
+    [ObservableProperty] private bool _autoTopMost;
     [ObservableProperty] private string _statusText = "Starter ...";
     [ObservableProperty] private string _tempText = "";
     [ObservableProperty] private Brush _tempBrush = TextSecondary;
