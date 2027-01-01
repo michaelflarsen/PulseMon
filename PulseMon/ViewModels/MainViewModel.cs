@@ -64,6 +64,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             GpuLabelBrush = GpuColor(reading.GpuPercent);
             GpuBorderBrush = GpuBorder(reading.GpuTempC);
             CpuBorderBrush = CpuBorder(reading.CpuPercent);
+            // Auto-topmost: vinduet ligger forrest når GPU'en slider (over 80%),
+            // ellers er det et almindeligt vindue.
+            IsAlwaysOnTop = reading.GpuPercent >= 80f;
             StatusText = BuildStatus(reading.CpuPercent, reading.GpuPercent);
 
             CpuStreamer?.Add(reading.CpuPercent);
