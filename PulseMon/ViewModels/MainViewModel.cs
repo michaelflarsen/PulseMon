@@ -11,9 +11,9 @@ namespace PulseMon.ViewModels;
 public partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IHardwareMonitorService _service;
-    /// <summary>Om sidste reading påførte topmost — bruges til at fjerne den igen.</summary>
-    private bool _autoTopMostApplied;
-    /// <summary>Om manual 📌-pin er tændt (vinder over >80%-reglen).</summary>
+    /// <summary>Om 🔝-knappen er tændt af brugeren.</summary>
+    [ObservableProperty] private bool _autoPinActive;
+    /// <summary>Om manual 📌 er tændt — den blokerer auto-pinnen.</summary>
     private bool _manualTopMost;
 
     [ObservableProperty] private float _cpuPercent;
@@ -22,9 +22,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _gpuLabel = "GPU: --%";
     [ObservableProperty] private bool _isAlwaysOnTop;
     [ObservableProperty] private bool _isAutoScale;
-    /// <summary>Til/fra for auto-topmost: når den er tændt, ligger vinduet
-    /// forrest når GPU'en har over 80% load. Standard: slukket — brugeren sætter den selv.</summary>
-    [ObservableProperty] private bool _autoTopMost;
     [ObservableProperty] private string _statusText = "Starter ...";
     [ObservableProperty] private string _tempText = "";
     [ObservableProperty] private Brush _tempBrush = TextSecondary;
@@ -71,20 +68,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             GpuLabelBrush = GpuColor(reading.GpuPercent);
             GpuBorderBrush = GpuBorder(reading.GpuTempC);
             CpuBorderBrush = CpuBorder(reading.CpuPercent);
-            // Auto-pin (🔝): vinduet ligger forrest når GPU'en har over 80% load,
-            // medmindre manual pin (📌) er tændt — den vinder.
-            if (AutoTopMost && !_manualTopMost)
+            // Auto-pin (🔝): når knappen er tændt, ligger vinduet forrest
+            // imens GPU'en har over 80% load. Har man 📌 tændt, rører den ikke pinden.
+            if (AutoPinActive && !_manualTopMost)
             {
-                if (reading.GpuPercent >= 80f)
-                {
-                    IsAlwaysOnTop = true;
-                    _autoTopMostApplied = true;
-                }
-                else
-                {
-                    IsAlwaysOnTop = false;
-                    _autoTopMostApplied = false;
-                }
+                IsAlwaysOnTop = reading.GpuPercent >= 80f;
             }
             StatusText = BuildStatus(reading.CpuPercent, reading.GpuPercent);
 
@@ -161,18 +149,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ToggleAlwaysOnTop() => IsAlwaysOnTop = !IsAlwaysOnTop;
 
-    /// <summary>Manual pin (📌): altid øverst uanset load. Vinder over >80%-reglen.</summary>
-    partial void OnIsAlwaysOnTopChanged(bool value)
-    {
-        _manualTopMost = value;
-        if (value) _autoTopMostApplied = true;
-    }
-
-    /// <summary>Auto-pin (🔝): øverst når GPU'en har over 80% load.</summary>
-    partial void OnAutoTopMostChanged(bool value)
-    {
-        if (!value && !_manualTopMost) IsAlwaysOnTop = false;
-    }
+    /// <summary>Manual pin (📌): altid øverst uanset load. Blokerer auto-pinnen.</summary>
+    partial void OnIsAlwaysOnTopChanged(bool value) => _manualTopMost = value;
 
     public void Dispose()
     {
