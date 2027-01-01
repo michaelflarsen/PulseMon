@@ -18,6 +18,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isAlwaysOnTop;
     [ObservableProperty] private bool _isAutoScale;
     [ObservableProperty] private string _statusText = "Starter ...";
+    [ObservableProperty] private string _gpuDetail = "--";
 
     // Sættes fra MainWindow.xaml.cs efter ScottPlot-kontrollerne er konfigurerede
     public DataStreamer? CpuStreamer { get; set; }
@@ -38,6 +39,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             GpuPercent = reading.GpuPercent;
             CpuLabel = $"CPU: {reading.CpuPercent:F0}%";
             GpuLabel = $"GPU: {reading.GpuPercent:F0}%";
+            GpuDetail = BuildGpuDetail(reading);
             StatusText = BuildStatus(reading.CpuPercent, reading.GpuPercent);
 
             CpuStreamer?.Add(reading.CpuPercent);
@@ -62,6 +64,30 @@ public partial class MainViewModel : ObservableObject, IDisposable
         else parts.Add("GPU'en er i tomgang");
 
         return string.Join(" · ", parts);
+    }
+
+    /// <summary>
+    /// Bygger detaljelinjen under GPU-procenten: temperatur + VRAM-forbrug.
+    /// </summary>
+    private static string BuildGpuDetail(HardwareReading reading)
+    {
+        var parts = new List<string>();
+
+        if (reading.GpuTempC is { } temp)
+        {
+            var emoji = temp >= 85 ? "🔥" : temp >= 70 ? "♨️" : "❄️";
+            parts.Add($"{emoji} {temp:F0}°C");
+        }
+
+        if (reading.GpuVramUsedMb is { } used && reading.GpuVramTotalMb is { } total && total > 0)
+        {
+            var gb = used / 1024f;
+            var totalGb = total / 1024f;
+            var emoji = used / total >= 0.95f ? "🔴" : used / total >= 0.8f ? "🟠" : "🟢";
+            parts.Add($"{emoji} VRAM {gb:F1} / {totalGb:F1} GB");
+        }
+
+        return parts.Count == 0 ? "Ingen GPU-data" : string.Join("   ", parts);
     }
 
     [RelayCommand]

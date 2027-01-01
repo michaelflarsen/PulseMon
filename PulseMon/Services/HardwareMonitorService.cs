@@ -10,7 +10,9 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
     private PerformanceCounter? _cpuCounter;
     private Computer? _computer;
     private readonly List<(string GpuName, ISensor Sensor)> _gpuLoadSensors = [];
-    private readonly List<(string Name, ISensor Sensor)> _otherSensors = [];
+    private ISensor? _gpuTempSensor;
+    private ISensor? _gpuVramUsedSensor;
+    private ISensor? _gpuVramTotalSensor;
     private System.Timers.Timer? _timer;
     private bool _disposed;
 
@@ -49,20 +51,36 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
                                       or HardwareType.GpuIntel)
             {
                 hardware.Update();
-                // "GPU Core" er den samlede GPU-load. AMD driveren kan også
-                // raporte 0 her mens f.eks. LLM-inferens kører på Compute 0,
-                // så saml alle relevante load-sensorer op og brug max.
-                foreach (var sensor in hardware.Sensors)
+
+                // Brug det dedikerede kort (højeste VRAM), ikke iBoard-GPU'en
+                if (_gpuVramTotalSensor is null ||
+                    hardware.Sensors.Any(s => s.SensorType == SensorType.SmallData && s.Name == "GPU Memory Total" &&
+                        (s.Value ?? 0) > (_gpuVramTotalSensor.Value ?? 0)))
                 {
-                    if (sensor.SensorType == SensorType.Load &&
-                        sensor.Name is "GPU Core" or "D3D 3D" or "D3D Compute 0")
+                    _gpuLoadSensors.Clear();
+                    _gpuTempSensor = null;
+                    _gpuVramUsedSensor = null;
+                    _gpuVramTotalSensor = null;
+
+                    foreach (var sensor in hardware.Sensors)
                     {
-                        _gpuLoadSensors.Add(($"{hardware.Name}:{sensor.Name}", sensor));
-                    }
-                    else if (sensor.Value is > 0)
-                    {
-                        // Temps, clocks, memory mm. — bruges af "status-tænkeren"
-                        _otherSensors.Add(($"{hardware.Name}|{sensor.SensorType}|{sensor.Name}", sensor));
+                        if (sensor.SensorType == SensorType.Load &&
+                            sensor.Name is "GPU Core" or "D3D 3D" or "D3D Compute 0")
+                        {
+                            _gpuLoadSensors.Add(($"{hardware.Name}:{sensor.Name}", sensor));
+                        }
+                        else if (sensor.SensorType == SensorType.Temperature && sensor.Name == "GPU Core")
+                        {
+                            _gpuTempSensor = sensor;
+                        }
+                        else if (sensor.SensorType == SensorType.SmallData && sensor.Name == "GPU Memory Used")
+                        {
+                            _gpuVramUsedSensor = sensor;
+                        }
+                        else if (sensor.SensorType == SensorType.SmallData && sensor.Name == "GPU Memory Total")
+                        {
+                            _gpuVramTotalSensor = sensor;
+                        }
                     }
                 }
             }
@@ -71,7 +89,7 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
 
     private void OnTimerElapsed(object? sender, ElapsedEventArgs e)
     {
-        if (_cpuCounter is null) return;
+        if (_cpuCounter is null || _computer is null) return;
 
         float cpu = Math.Clamp(_cpuCounter.NextValue(), 0f, 100f);
 
@@ -85,7 +103,11 @@ public sealed class HardwareMonitorService : IHardwareMonitorService
         }
         gpu = Math.Clamp(gpu, 0f, 100f);
 
-        ReadingAvailable?.Invoke(this, new HardwareReading(cpu, gpu, DateTime.Now));
+        float? temp = _gpuTempSensor is { Value: > 0 } t ? t.Value : null;
+        float? vramUsed = _gpuVramUsedSensor?.Value;
+        float? vramTotal = _gpuVramTotalSensor?.Value;
+
+        ReadingAvailable?.Invoke(this, new HardwareReading(cpu, gpu, temp, vramUsed, vramTotal, DateTime.Now));
     }
 
     public void Dispose()

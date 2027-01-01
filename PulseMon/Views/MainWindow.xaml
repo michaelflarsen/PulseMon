@@ -143,6 +143,15 @@
                                VerticalAlignment="Center"/>
                 </Grid>
 
+                <!-- Detaljelinje: temperatur + VRAM -->
+                <TextBlock Grid.Row="3" Grid.Column="1"
+                           Text="{Binding GpuDetail}"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           FontFamily="Segoe UI Variable, Segoe UI"
+                           FontSize="11"
+                           Margin="0,-2,0,0"
+                           HorizontalAlignment="Right"/>
+
                 <!-- GPU graf -->
                 <Border Grid.Row="4"
                         Background="{StaticResource SurfaceBrush}"
