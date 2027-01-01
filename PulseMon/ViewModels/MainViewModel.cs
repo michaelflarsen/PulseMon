@@ -19,7 +19,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isAlwaysOnTop;
     [ObservableProperty] private bool _isAutoScale;
     [ObservableProperty] private string _statusText = "Starter ...";
-    [ObservableProperty] private string _gpuDetail = "--";
+    [ObservableProperty] private string _tempText = "";
+    [ObservableProperty] private Brush _tempBrush = TextSecondary;
+    [ObservableProperty] private string _vramText = "";
+    [ObservableProperty] private Brush _vramBrush = TextSecondary;
 
     // Farver skifter efter niveau — blå (kold), grøn (normal), orange (heftig), rød (ild)
     [ObservableProperty]
@@ -36,6 +39,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static readonly Brush Hot = new SolidColorBrush(Color.FromRgb(0xFF, 0xA7, 0x26));    // orange
     private static readonly Brush Fire = new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50));   // rød
     private static readonly Brush Idle = (Brush)new BrushConverter().ConvertFromString("#333333")!;
+    private static readonly Brush TextSecondary = new SolidColorBrush(Color.FromRgb(0x9E, 0x9E, 0x9E));
 
     // Sættes fra MainWindow.xaml.cs efter ScottPlot-kontrollerne er konfigurerede
     public DataStreamer? CpuStreamer { get; set; }
@@ -56,7 +60,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             GpuPercent = reading.GpuPercent;
             CpuLabel = $"CPU: {reading.CpuPercent:F0}%";
             GpuLabel = $"GPU: {reading.GpuPercent:F0}%";
-            GpuDetail = BuildGpuDetail(reading);
+            BuildGpuDetail(reading);
             GpuLabelBrush = GpuColor(reading.GpuPercent);
             GpuBorderBrush = GpuBorder(reading.GpuTempC);
             CpuBorderBrush = CpuBorder(reading.CpuPercent);
@@ -88,15 +92,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Bygger detaljelinjen under GPU-procenten: temperatur + VRAM-forbrug.
+    /// Hver del har sin egen farve efter niveau.
     /// </summary>
-    private static string BuildGpuDetail(HardwareReading reading)
+    private void BuildGpuDetail(HardwareReading reading)
     {
-        var parts = new List<string>();
-
         if (reading.GpuTempC is { } temp)
         {
             var emoji = temp >= 85 ? "🔥" : temp >= 70 ? "♨️" : "❄️";
-            parts.Add($"{emoji} {temp:F0}°C");
+            TempText = $"{emoji} {temp:F0}°C   ";
+            TempBrush = temp >= 85 ? Fire : temp >= 70 ? Hot : Cold;
+        }
+        else
+        {
+            TempText = "";
         }
 
         if (reading.GpuVramUsedMb is { } used && reading.GpuVramTotalMb is { } total && total > 0)
@@ -104,10 +112,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var gb = used / 1024f;
             var totalGb = total / 1024f;
             var emoji = used / total >= 0.95f ? "🔴" : used / total >= 0.8f ? "🟠" : "🟢";
-            parts.Add($"{emoji} VRAM {gb:F1} / {totalGb:F1} GB");
+            VramText = $"{emoji} VRAM {gb:F1} / {totalGb:F1} GB";
+            VramBrush = used / total >= 0.95f ? Fire : used / total >= 0.8f ? Hot : Normal;
         }
-
-        return parts.Count == 0 ? "Ingen GPU-data" : string.Join("   ", parts);
+        else
+        {
+            VramText = "";
+        }
     }
 
     // GPU-label farve efter load-niveau

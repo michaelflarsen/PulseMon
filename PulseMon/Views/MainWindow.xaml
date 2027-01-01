@@ -144,13 +144,17 @@
                 </Grid>
 
                 <!-- Detaljelinje: temperatur + VRAM -->
-                <TextBlock Grid.Row="3" Grid.Column="1"
-                           Text="{Binding GpuDetail}"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontFamily="Segoe UI Variable, Segoe UI"
-                           FontSize="11"
-                           Margin="0,-2,0,0"
-                           HorizontalAlignment="Right"/>
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal"
+                            HorizontalAlignment="Right" Margin="0,-2,0,0">
+                    <TextBlock Text="{Binding TempText}"
+                               Foreground="{Binding TempBrush}"
+                               FontFamily="Segoe UI Variable, Segoe UI"
+                               FontSize="11"/>
+                    <TextBlock Text="{Binding VramText}"
+                               Foreground="{Binding VramBrush}"
+                               FontFamily="Segoe UI Variable, Segoe UI"
+                               FontSize="11"/>
+                </StackPanel>
 
                 <!-- GPU graf -->
                 <Border Grid.Row="4"
