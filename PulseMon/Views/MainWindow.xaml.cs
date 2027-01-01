@@ -58,8 +58,12 @@ public partial class MainWindow : Window
         streamer.LineStyle.Width = 2;
         streamer.ViewScrollLeft();
 
-        // Lås Y-aksen til 0-100%
+        // Lås Y-aksen til 0-100% og hold den låst — ellers zoomer DataStreamer
+        // ind på dataniveauet og "0%"/"100%"-etiketterne forsvinder ud af billedet.
         plot.Axes.SetLimitsY(0, 100);
+        plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericManual(
+            new double[] { 0, 25, 50, 75, 100 },
+            new string[] { "0%", "25%", "50%", "75%", "100%" });
 
         // Stil på akser
         plot.Axes.Left.TickLabelStyle.ForeColor = Color.FromHex("#9E9E9E");
@@ -73,14 +77,6 @@ public partial class MainWindow : Window
         // Grid
         plot.Grid.MajorLineColor = Color.FromHex("#2D2D2D");
         plot.Grid.MinorLineColor = Color.FromHex("#252525");
-
-        // Tilpassede Y-ticks: 0, 25, 50, 75, 100
-        plot.Axes.Left.TickGenerator = new ScottPlot.TickGenerators.NumericManual(
-            new double[] { 0, 25, 50, 75, 100 },
-            new string[] { "0%", "25%", "50%", "75%", "100%" });
-
-        // Grid konfiguration
-        plot.Grid.MajorLineColor = Color.FromHex("#2D2D2D");
 
         if (isCpu)
             _viewModel.CpuStreamer = streamer;
