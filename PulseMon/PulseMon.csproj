@@ -9,6 +9,7 @@
     <AssemblyName>PulseMon</AssemblyName>
     <RootNamespace>PulseMon</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
